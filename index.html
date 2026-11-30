@@ -58,6 +58,8 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#e8eef2;
 #dmg i{position:absolute;left:-70px;top:-170px;width:140px;height:26px;border-top:5px solid #ff3a2a;border-radius:50%/100% 100% 0 0;
   transform-origin:70px 170px;opacity:0;filter:blur(1px) drop-shadow(0 0 6px #ff2a1a)}
 #hint{position:absolute;bottom:128px;left:0;right:0;text-align:center;font-size:17px;letter-spacing:2px;opacity:0;transition:opacity .3s;color:#ffd9a0}
+#wavePrompt{position:absolute;top:calc(50% + 32px);left:50%;transform:translateX(-50%);padding:7px 13px;background:#111820ed;border:1px solid #d6a610;color:#fff2d3;font-size:18px;white-space:nowrap}
+#wavePrompt kbd{display:inline-block;padding:0 5px;margin-right:4px;border:1px solid #d6a610;font:inherit;color:#ffd16a}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
   background:#030507;z-index:5;transition:opacity .5s}
 #load p{letter-spacing:4px;font-size:17px;opacity:.7}
@@ -112,10 +114,11 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#e8eef2;
 <canvas id="c"></canvas>
 <div id="hud" class="layer">
   <div id="q"></div>
-  <div id="top"><span id="wv">第 1 / 3 波</span><span id="pips"></span></div>
+  <div id="top"><span id="wv"></span><span id="pips"></span></div>
   <div id="feed"></div>
   <div id="banner"><h2></h2><p></p></div>
   <div id="xh"><i class="d"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
+  <div id="wavePrompt" hidden><kbd>E</kbd> <span></span></div>
   <div id="hit"></div>
   <div id="dmg"></div>
   <div id="hint"></div>
@@ -614,6 +617,16 @@ W.box(.16, .5, .02, 6.5, 1.3, RZ - .36, M.steel, { r: .004 });
 // junction boxes + conduit
 for (const [x, s] of [[-9.75, -1], [3.25, 1], [9.75, 1], [-3.25, -1]]) { W.box(.3, .4, .12, x - .9, 1.5, s * (RZ - .06), M.pCab, { r: .012 }); W.cyl(.014, .014, 3.2, x - .9, 3.2, s * (RZ - .03), M.steel, { seg: 6 }); W.box(.04, .08, .02, x - .9, 1.5, s * (RZ - .13), M.steel, { r: .004 }); }
 
+const waveControl = new V3(-4.5, 1.65, RZ - .22);
+{ const { x, y, z } = waveControl;
+  W.box(1.64, .88, .2, x, y, z + .12, M.pDark, { r: .025 });
+  for (const s of [-1, 1]) W.box(1.58, .12, .024, x, y + s * .36, z + .018, M.hazard, { r: .004 });
+  W.cyl(.038, .038, 1.8, x, y + 1.3, RZ - .045, M.steel, { seg: 10 });
+  W.cyl(.14, .14, .06, x + .58, y, z, M.steel, { rx: PI / 2, seg: 20 });
+  W.cyl(.1, .11, .07, x + .58, y, z - .035, M.red, { rx: PI / 2, seg: 20 });
+  solid(x - .82, y - .44, z, x + .82, y + .44, RZ);
+}
+
 const worldMesh = W.build(); scene.add(worldMesh);
 
 // non-shadowing emissive bits
@@ -713,6 +726,7 @@ function sign(w, h, pxw, pxh, draw, x, y, z, ry, o = {}) {
   scene.add(mesh); noAO.push(mesh); return { mesh, c, ctx, t };
 }
 const FONT = '"DIN Condensed","Arial Narrow","Helvetica Neue",sans-serif';
+const waveDisplay = sign(1.12, .52, 448, 208, () => { }, waveControl.x - .17, waveControl.y, waveControl.z + .008, PI, { emissive: 1.35, rough: .35 });
 sign(6.2, 1.25, 1024, 206, (x, w, h) => { x.fillStyle = 'rgba(214,214,205,.9)'; x.font = `700 170px ${FONT}`; x.textBaseline = 'middle'; x.fillText('B2', 10, h / 2 + 8); x.fillRect(190, 30, 8, h - 60);
   x.font = `700 84px ${FONT}`; x.fillText('变电站 07', 222, 76); x.font = `400 50px ${FONT}`; x.fillStyle = 'rgba(214,214,205,.75)'; x.fillText('主冷却回路  ·  标高 −2', 224, 152); }, -3.25, 2.05, -RZ + .004, 0, { wear: 2600 });
 sign(1.5, .5, 512, 170, (x, w, h) => { x.fillStyle = '#d6a610'; x.fillRect(0, 0, w, h); x.fillStyle = '#111'; x.fillRect(8, 8, w - 16, h - 16); x.fillStyle = '#d6a610'; x.font = `700 74px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⚡ 危险 11 kV', w / 2, 60); x.font = `400 40px ${FONT}`; x.fillText('非工作人员禁止入内', w / 2, 126); }, -RX + .004, 3.0, -4.3, PI / 2, { wear: 500, rough: .5 });
@@ -730,7 +744,7 @@ function drawScreens() {
     x.font = '13px Menlo,Consolas,monospace';
     if (i === 0) { const rows = [['收容', '失效', '#ff4a30'], ['防爆门', '已封闭', '#ffb030'], ['泵 A / B', '正常', '#35e0c8'], ['入侵者', String(drones.length).padStart(2, '0') + ' 台已追踪', '#ff4a30'], ['冷却液', (71 + Math.sin(TIME * .3) * 3).toFixed(1) + ' %', '#35e0c8'], ['电网负载', (11.2 + Math.sin(TIME * .7) * .4).toFixed(2) + ' kV', '#35e0c8']];
       rows.forEach((r, k) => { x.fillStyle = '#6fa8a0'; x.fillText(r[0], 14, 56 + k * 24); x.fillStyle = r[2]; x.fillText(r[1], 190, 56 + k * 24); });
-      if ((TIME * 2 | 0) % 2) { x.fillStyle = '#ff4a30'; x.fillRect(12, 204, w - 24, 24); x.fillStyle = '#020b0f'; x.font = '700 15px Menlo,monospace'; x.fillText('!! 安全无人机已放出 !!', 60, 221); } }
+      if (drones.length > 0 && (TIME * 2 | 0) % 2) { x.fillStyle = '#ff4a30'; x.fillRect(12, 204, w - 24, 24); x.fillStyle = '#020b0f'; x.font = '700 15px Menlo,monospace'; x.fillText('!! 安全无人机已放出 !!', 60, 221); } }
     else { x.strokeStyle = '#35e0c8'; x.lineWidth = 1.5; x.beginPath(); for (let k = 0; k < 100; k++) { const y = 120 + Math.sin(k * .22 + TIME * 2) * 26 * Math.sin(k * .05 + TIME * .4) + Math.sin(k * .9 + TIME * 5) * 5; k ? x.lineTo(12 + k * 4, y) : x.moveTo(12, y); } x.stroke();
       x.strokeStyle = '#12403c'; x.lineWidth = 1; for (let k = 0; k < 6; k++) { x.beginPath(); x.moveTo(12, 60 + k * 24); x.lineTo(w - 12, 60 + k * 24); x.stroke(); }
       for (let k = 0; k < 12; k++) { const v = .3 + .6 * Math.abs(Math.sin(k * 1.7 + TIME * (.5 + k * .07))); x.fillStyle = v > .8 ? '#ffb030' : '#1c8f82'; x.fillRect(14 + k * 33, 232 - v * 44, 22, v * 44); } }
@@ -1128,14 +1142,42 @@ const WP = await globalThis.createPac9(THREE, {
 const gun = WP.root;
 weaponProjection.add(gun);
 gun.traverse(object => { if (object.isMesh && object.material.transparent) noAO.push(object); });
-const G = { winT: 0, wave: 0, toSpawn: 0, spawnT: 0, inter: 0, active: false, kills: 0, shots: 0, hits: 0, time: 0, waveSize: 0, killed: 0 };
+const G = { winT: 0, wave: 0, toSpawn: 0, spawnT: 0, active: false, kills: 0, shots: 0, hits: 0, time: 0, waveSize: 0, killed: 0 };
 const WAVES = [3, 4, 6];
 let state = 'menu', locked = false; const keys = {}; let mdx = 0, mdy = 0, mouseL = false, mouseR = false;
 const hud = { hpn: $('hpn'), hpb: $('hpb'), hp: $('hp'), amn: $('amn'), amr: $('amr'), am: $('am'), xh: $('xh'), hit: $('hit'), wv: $('wv'), pips: $('pips'), banner: $('banner'), feed: $('feed'), dmg: $('dmg'), hint: $('hint') };
 let bannerTO = 0, hitT = 0;
 function banner(h, p, ms = 2600) { hud.banner.querySelector('h2').textContent = h; hud.banner.querySelector('p').textContent = p; hud.banner.style.opacity = 1; clearTimeout(bannerTO); bannerTO = setTimeout(() => hud.banner.style.opacity = 0, ms); }
 function feed(t) { const d = document.createElement('div'); d.textContent = t; hud.feed.appendChild(d); setTimeout(() => d.remove(), 2500); }
-function pips() { hud.pips.innerHTML = ''; for (let i = 0; i < G.waveSize; i++) { const e = document.createElement('i'); if (i < G.killed) e.className = 'x'; hud.pips.appendChild(e); } }
+function pips() { hud.pips.innerHTML = ''; for (let i = 0; G.active && i < G.waveSize; i++) { const e = document.createElement('i'); if (i < G.killed) e.className = 'x'; hud.pips.appendChild(e); } }
+const wavePrompt = $('wavePrompt');
+function syncWaveControl() {
+  const done = !G.active && G.wave === WAVES.length;
+  const next = G.wave + 1;
+  hud.wv.textContent = G.active ? `第 ${G.wave} / ${WAVES.length} 波进行中` : done ? '清扫完成' : `第 ${next} 波待命 · 前往黄黑开关`;
+  pips();
+  if (!G.active && !done) wavePrompt.querySelector('span').textContent = `启动第 ${next} 波`;
+  const c = waveDisplay.ctx;
+  c.fillStyle = '#10191c'; c.fillRect(0, 0, 448, 208);
+  c.fillStyle = '#ffdc87'; c.font = '700 64px "Microsoft YaHei", sans-serif';
+  c.fillText('清扫开关', 26, 82);
+  c.fillRect(26, 104, 396, 3);
+  c.fillStyle = G.active ? '#ff624d' : done ? '#72e9aa' : '#ffce68';
+  c.fillRect(26, 144, 24, 24);
+  c.font = '700 43px "Microsoft YaHei", sans-serif';
+  c.fillText(G.active ? `第 ${G.wave} 波进行中` : done ? '区域净空' : `第 ${next} 波待命`, 70, 171);
+  waveDisplay.t.needsUpdate = true;
+}
+function canStartWave() {
+  return state === 'playing' && document.pointerLockElement === canvas && !G.active && G.wave < WAVES.length &&
+    Math.hypot(P.pos.x - waveControl.x, P.pos.y + 1.68 - waveControl.y, P.pos.z - waveControl.z) <= 2;
+}
+addEventListener('keydown', e => {
+  if (e.code !== 'KeyE' || e.repeat || !canStartWave()) return;
+  G.wave++; G.waveSize = G.toSpawn = WAVES[G.wave - 1]; G.killed = 0; G.spawnT = .2; G.active = true;
+  syncWaveControl();
+  banner('第 ' + G.wave + ' 波', (G.wave === WAVES.length ? '最终清扫 · ' : '') + G.waveSize + ' 台哨戒机来袭'); play('alarm');
+});
 function hudAmmo() { hud.amn.textContent = WP.ammo; hud.amr.textContent = WP.reserve; hud.am.classList.toggle('low', WP.ammo <= 6); }
 function hudHp() { const h = Math.max(0, Math.ceil(P.hp)); hud.hpn.textContent = h; hud.hpb.style.width = h + '%'; hud.hp.classList.toggle('low', h <= 35); }
 function hurt(dmg, from) {
@@ -1148,8 +1190,8 @@ function resetGame() {
   for (const m of decals) m.visible = false; for (const m of shells) { m.visible = false; m.userData.life = 0; } for (const m of debris) { m.visible = false; m.userData.life = 0; }
   P.pos.set(-9.5, 0, 5.6); P.vel.set(0, 0, 0); P.yaw = -PI / 2 - .35; P.pitch = -.03; P.hp = 100; P.shake = 0; P.recP = P.recY = 0; P.ground = true;
   WP.reset(); WP.reserve = 180;
-  Object.assign(G, { winT: 0, wave: 0, toSpawn: 0, spawnT: 0, inter: 2.2, active: false, kills: 0, shots: 0, hits: 0, time: 0, waveSize: 0, killed: 0, trk: 0 });
-  film.uniforms.uDamage.value = 0; film.uniforms.uLow.value = 0; gun.visible = true; hud.wv.textContent = '待命'; pips(); hudAmmo(); hudHp();
+  Object.assign(G, { winT: 0, wave: 0, toSpawn: 0, spawnT: 0, active: false, kills: 0, shots: 0, hits: 0, time: 0, waveSize: 0, killed: 0, trk: 0 });
+  film.uniforms.uDamage.value = 0; film.uniforms.uLow.value = 0; gun.visible = true; syncWaveControl(); hudAmmo(); hudHp();
 }
 const menu = $('menu'), menuPages = menu.querySelectorAll('.menu-page');
 let menuOpener = null;
@@ -1178,7 +1220,7 @@ menu.addEventListener('click', e => {
   }
 });
 function clearInput() { for (const k in keys) keys[k] = false; mouseL = mouseR = false; mdx = mdy = 0; }
-function startGame() { initAudio(); resetGame(); state = 'playing'; menu.hidden = true; $('hud').classList.add('on'); banner('SUBLEVEL 07', '在收容清扫中存活', 3000); lock(); }
+function startGame() { initAudio(); resetGame(); state = 'playing'; menu.hidden = true; $('hud').classList.add('on'); banner('SUBLEVEL 07', '靠近黄黑开关，手动启动清扫', 3000); lock(); }
 function resume() { initAudio(); state = 'playing'; menu.hidden = true; $('hud').classList.remove('paused'); lock(); }
 function lock() { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 function pause() {
@@ -1285,12 +1327,14 @@ function updateGame(dt) {
     weaponInput.look.dx = mdx * .0021; weaponInput.look.dy = mdy * .0021; mdx = mdy = 0;
     movePlayer(dt);
     if (TIME - P.lastHurt > 4.5 && P.hp < 100) { P.hp = Math.min(100, P.hp + 16 * dt); hudHp(); }
-    // waves
-    if (G.inter > 0) { G.inter -= dt; if (G.inter <= 0) { G.wave++; G.waveSize = G.toSpawn = WAVES[G.wave - 1]; G.killed = 0; G.spawnT = .2; G.active = true; hud.wv.innerHTML = `第 <b>${G.wave}</b> / 3 波`; pips(); banner('第 ' + G.wave + ' 波', G.wave === 3 ? '最终清扫 — ' + G.waveSize + ' 台哨戒机' : G.waveSize + ' 台哨戒机来袭'); play('alarm'); } }
     if (G.winT > 0) { G.winT -= dt; if (G.winT <= 0) { endScreen(true); return; } }
     if (WP.reserve < 30) { G.trk += dt; if (G.trk > .5) { G.trk = 0; WP.addAmmo(1); hudAmmo(); } }
     if (G.toSpawn > 0) { G.spawnT -= dt; if (G.spawnT <= 0) { const h = HOLES[G.toSpawn % 2]; spawnDrone(h[0] + rr(-.4, .4), h[1] + rr(-.4, .4)); G.toSpawn--; G.spawnT = 1.5; } }
-    if (G.active && G.toSpawn === 0 && drones.length === 0) { G.active = false; if (G.wave >= 3) { banner('区域净空', '所有哨戒机已清除', 3000); play('clear'); G.winT = 3.2; } else { G.inter = 4.5; WP.reserve = Math.min(300, WP.reserve + 90); hudAmmo(); banner('波次清除', '弹药已补给', 2400); play('alarm'); } }
+    if (G.active && G.toSpawn === 0 && drones.length === 0) {
+      G.active = false; syncWaveControl();
+      if (G.wave === WAVES.length) { banner('区域净空', '所有哨戒机已清除', 3000); play('clear'); G.winT = 3.2; }
+      else { WP.reserve = Math.min(300, WP.reserve + 90); hudAmmo(); banner('波次清除', '弹药已补给 · 返回黄黑开关', 2400); play('alarm'); }
+    }
   } else if (state === 'dead') { P.deadT += dt; }
   updateDrones(dt);
   // camera
@@ -1317,7 +1361,11 @@ function updateGame(dt) {
   if (AU) { const l = AU.ctx.listener, cp = camera.position; _f.set(0, 0, -1).applyQuaternion(camera.quaternion);
     if (l.positionX) { l.positionX.value = cp.x; l.positionY.value = cp.y; l.positionZ.value = cp.z; l.forwardX.value = _f.x; l.forwardY.value = _f.y; l.forwardZ.value = _f.z; l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0; } else { l.setPosition(cp.x, cp.y, cp.z); l.setOrientation(_f.x, _f.y, _f.z, 0, 1, 0); } }
 }
-updaters.push(updateGame);
+updaters.push(updateGame, () => {
+  const available = canStartWave();
+  if (wavePrompt.hidden === available) wavePrompt.hidden = !available;
+});
+syncWaveControl();
 drawScreens();
 
 bakeEnv();
