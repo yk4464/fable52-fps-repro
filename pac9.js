@@ -2800,38 +2800,74 @@ float dh3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.54
 float dn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(dh3(i), dh3(i + vec3(1,0,0)), f.x), mix(dh3(i + vec3(0,1,0)), dh3(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(dh3(i + vec3(0,0,1)), dh3(i + vec3(1,0,1)), f.x), mix(dh3(i + vec3(0,1,1)), dh3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float dMax(vec3 p){ return max(max(p.x, p.y), p.z); }
+float dWeight(float footprint){ return 1.0 - smoothstep(0.35, 0.9, footprint); }
+float dFilteredNoise(vec3 p, float footprint){
+  float detail = dWeight(footprint);
+  return detail > 0.0 ? mix(0.5, dn3(p), detail) : 0.5; }
 vec2 dh2(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
-vec2 dDrops(vec2 uv, float cell, float seed){ vec2 g = uv / cell, i = floor(g), f = fract(g); float best = 0.0;
+vec3 dDrops(vec2 uv, float cell, float seed, float footprint){
+  float width = footprint / cell;
+  vec2 g = uv / cell, i = floor(g), f = fract(g);
+  vec3 best = vec3(0.0);
+  float aa = max(width * 0.5, 1e-4);
   for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { vec2 o = vec2(float(a), float(b)); vec2 r = dh2(i + o + seed);
-    float keep = step(0.70, fract(r.x * 7.31 + r.y * 3.17)); vec2 c = o + 0.2 + 0.6 * r; float rad = (0.16 + 0.22 * fract(r.x * 13.7)) * keep;
-    float d = length(f - c); best = max(best, sqrt(max(rad * rad - d * d, 0.0))); }
-  return vec2(best * cell, step(1e-6, best)); }
-vec3 dBump(vec3 N, float h){ vec3 dpdx = dFdx(-vViewPosition), dpdy = dFdy(-vViewPosition); float dhx = dFdx(h), dhy = dFdy(h);
-  vec3 r1 = cross(dpdy, N), r2 = cross(N, dpdx); float det = dot(dpdx, r1); vec3 g = sign(det) * (dhx * r1 + dhy * r2);
+    float keep = step(0.70, fract(r.x * 7.31 + r.y * 3.17)); vec2 c = o + 0.2 + 0.6 * r; float rad = 0.16 + 0.22 * fract(r.x * 13.7);
+    float d = length(f - c), edge = rad - d;
+    float weight = keep * (1.0 - smoothstep(rad, 2.0 * rad, width));
+    float height = keep * sqrt(max(edge * (rad + d), 0.0));
+    best.y = max(best.y, weight * smoothstep(-aa, aa, edge));
+    if (height > best.x) {
+      best.x = height;
+      best.z = weight * smoothstep(0.0, aa, edge);
+    }
+  }
+  return vec3(best.x * cell, best.yz); }
+vec2 dSlope(float h){ return vec2(dFdx(h), dFdy(h)); }
+vec3 dBump(vec3 N, vec2 slope){ vec3 dpdx = dFdx(-vViewPosition), dpdy = dFdy(-vViewPosition);
+  vec3 r1 = cross(dpdy, N), r2 = cross(N, dpdx); float det = dot(dpdx, r1); vec3 g = sign(det) * (slope.x * r1 + slope.y * r2);
   return normalize(abs(det) * N - g); }
 `;
   const RC = `
 vec3 dP = vObjP; vec3 dAn = abs(vONrm);
-vec2 dUV = (dAn.y > dAn.x && dAn.y > dAn.z) ? dP.xz : (dAn.x > dAn.z ? dP.zy : dP.xy);
-float dSm = dn3(dP * 36.0), dSm2 = dn3(dP * 150.0 + 7.0), dFine = dn3(dP * 2400.0);
-float dHt = 0.0, dR = 0.0;
+// 程序纹理没有 mipmap；按像素在模型表面覆盖的范围逐步滤掉过密的细节。
+vec3 dPixel = fwidth(dP);
+float dWidth = dMax(dPixel);
+bool dTop = dAn.y > dAn.x && dAn.y > dAn.z, dSide = dAn.x > dAn.z;
+vec2 dUV = dTop ? dP.xz : (dSide ? dP.zy : dP.xy);
+vec2 dUVPixel = dTop ? dPixel.xz : (dSide ? dPixel.zy : dPixel.xy);
+float dUVWidth = max(dUVPixel.x, dUVPixel.y);
+float dSm = dFilteredNoise(dP * 36.0, dWidth * 36.0);
+float dSm2 = dFilteredNoise(dP * 150.0 + 7.0, dWidth * 150.0);
+float dFine = dn3(dP * 2400.0), dFineWeight = dWeight(dWidth * 2400.0);
+float dR = 0.0;
+// 先计算原始凹凸斜率，再乘像素权重，避免着色器对导数再次求导。
+vec2 dSurfaceSlope = vec2(0.0);
 if (uKind < 0.5) {
-  float scuff = smoothstep(0.70, 0.9, dn3(dP * vec3(420.0, 420.0, 26.0) + 3.0));
-  float smudge = smoothstep(0.55, 0.8, dn3(dP * 55.0 + 11.0));
-  dR = (dSm - 0.5) * 0.20 + (dSm2 - 0.5) * 0.10 + (dFine - 0.5) * 0.08 + scuff * 0.18 - smudge * 0.12;
-  dHt = dFine * 0.000010 - scuff * 0.000015;
+  vec3 scuffFrequency = vec3(420.0, 420.0, 26.0);
+  float rawScuff = dn3(dP * scuffFrequency + 3.0), scuffWeight = dWeight(dMax(dPixel * scuffFrequency));
+  float scuff = smoothstep(0.70, 0.9, mix(0.5, rawScuff, scuffWeight));
+  float smudge = smoothstep(0.55, 0.8, dFilteredNoise(dP * 55.0 + 11.0, dWidth * 55.0));
+  dR = (dSm - 0.5) * 0.20 + (dSm2 - 0.5) * 0.10 + (dFine - 0.5) * dFineWeight * 0.08 + scuff * 0.18 - smudge * 0.12;
+  dSurfaceSlope = dSlope(dFine) * (dFineWeight * 0.000010) - dSlope(smoothstep(0.70, 0.9, rawScuff)) * (scuffWeight * 0.000015);
 } else if (uKind < 1.5) {
-  float ring = sin(dP.z * 5200.0) * 0.5 + 0.5, streak = dn3(vec3(dP.z * 950.0, 1.0, 2.0));
-  dR = (streak - 0.5) * 0.26 + (dSm - 0.5) * 0.14 + (dFine - 0.5) * 0.10;
-  dHt = ring * 0.000014 + dFine * 0.000010;
+  float ring = sin(dP.z * 5200.0) * 0.5 + 0.5;
+  float ringWeight = 1.0 - smoothstep(1.0, 3.14, dPixel.z * 5200.0);
+  float streak = dFilteredNoise(vec3(dP.z * 950.0, 1.0, 2.0), dPixel.z * 950.0);
+  dR = (streak - 0.5) * 0.26 + (dSm - 0.5) * 0.14 + (dFine - 0.5) * dFineWeight * 0.10;
+  dSurfaceSlope = dSlope(ring) * (ringWeight * 0.000014) + dSlope(dFine) * (dFineWeight * 0.000010);
 } else {
-  float st = dn3(dP * 1500.0) * 0.6 + dn3(dP * 3100.0 + 5.0) * 0.4;
-  dR = (dSm - 0.5) * 0.18 + (st - 0.5) * 0.14 - smoothstep(0.6, 0.85, dSm2) * 0.10;
-  dHt = st * 0.000075;
+  float st1 = dn3(dP * 1500.0), st2 = dn3(dP * 3100.0 + 5.0);
+  float w1 = dWeight(dWidth * 1500.0) * 0.6, w2 = dWeight(dWidth * 3100.0) * 0.4;
+  float st = (st1 - 0.5) * w1 + (st2 - 0.5) * w2;
+  dR = (dSm - 0.5) * 0.18 + st * 0.14 - smoothstep(0.6, 0.85, dSm2) * 0.10;
+  dSurfaceSlope = (dSlope(st1) * w1 + dSlope(st2) * w2) * 0.000075;
 }
 float dUp = smoothstep(0.30, 0.75, vWNrm.y) * uRain;
-vec2 dD1 = dDrops(dUV, 0.0046, 3.0), dD2 = dDrops(dUV + 0.31, 0.0023, 9.0);
-float dDrop = max(dD1.y, dD2.y) * dUp, dDropH = max(dD1.x, dD2.x) * dUp;
+vec3 dD1 = dDrops(dUV, 0.0046, 3.0, dUVWidth), dD2 = dDrops(dUV + 0.31, 0.0023, 9.0, dUVWidth);
+float dDrop = max(dD1.y, dD2.y) * dUp;
+float dDropWeight = dD1.x >= dD2.x ? dD1.z : dD2.z;
+vec2 dDropSlope = dSlope(max(dD1.x, dD2.x) * dUp) * dDropWeight;
 float dWet = dUp * (0.5 + 0.5 * smoothstep(0.3, 0.7, dSm));
 roughnessFactor = clamp(roughnessFactor + dR, 0.10, 1.0);
 roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.5, dWet);
@@ -2839,7 +2875,7 @@ roughnessFactor = mix(roughnessFactor, 0.10, dDrop);
 diffuseColor.rgb *= 1.0 - 0.18 * dWet;
 `;
   const CC = `
-normal = dBump(normal, dHt + dDropH * 0.32);
+normal = dBump(normal, dSurfaceSlope + dDropSlope * 0.32);
 `;
   function Bf(i, e) {
     return (
