@@ -1,10 +1,10 @@
 # SUBLEVEL 07
 
-浏览器第一人称射击游戏。在地下变电站迎战三波无人机。
+浏览器第一人称射击游戏。使用 PAC-9 Longshore，在地下变电站迎战三波哨戒无人机。界面为简体中文。
 
 ## 开始游戏
 
-用 Chrome 或 Edge 打开 [index.html](index.html)，点击 **ENTER**。游戏需要联网加载 Three.js，并在对局中锁定鼠标。
+用 Chrome 或 Edge 打开 [index.html](index.html)，点击 **进入**。游戏需要联网加载 Three.js，并在对局中锁定鼠标。
 
 也可以在项目目录启动本地服务：
 
@@ -22,8 +22,9 @@ python -m http.server 8080 --bind 127.0.0.1
 | 鼠标 | 转动视角 |
 | 鼠标左键 / 右键 | 开火 / 瞄准 |
 | `R` | 换弹 |
+| `F` | 检视武器 |
 | `Shift` / `Space` | 冲刺 / 跳跃 |
-| `G` / `M` | 切换画质 / 静音 |
+| `G` / `M` | 画质（显示「画质 极致 / 高 / 流畅」）/ 声音开关 |
 | `Esc` | 暂停 |
 
 [MIT 许可证](LICENSE)
