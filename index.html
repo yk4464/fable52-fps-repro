@@ -33,9 +33,9 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#e8eef2;
 .bar b{position:absolute;left:0;top:0;bottom:0;width:100%;background:#e8eef2;transition:width .15s}
 #hp.low .big,#hp.low .bar b{color:#ff5a48;background-color:#ff5a48}#hp.low .big{background:none}
 #am{position:absolute;right:clamp(14px,3.4vw,46px);bottom:clamp(16px,4.7vh,38px);width:clamp(154px,21vw,218px);
-  padding:7px 9px 8px;color:#f1f5f7;background:linear-gradient(105deg,transparent,#10161bd9 45%);text-shadow:0 1px 5px #000}
-.am-profile{display:block;margin:0 0 4px auto;width:80%;height:auto;color:#c8d3da;filter:drop-shadow(0 1px 2px #000)}
-.am-readout{display:flex;justify-content:space-between;align-items:end;gap:4px;border-top:1px solid #aebec466;padding-top:6px}
+  padding:7px 0 8px;color:#f1f5f7;text-shadow:0 1px 5px #000,0 0 12px #000}
+.am-profile{display:block;margin:0 0 4px auto;width:80%;height:auto;color:#dce5e9;filter:drop-shadow(0 1px 2px #000)}
+.am-readout{display:flex;justify-content:space-between;align-items:end;gap:4px;border-top:1px solid #d5e0e566;padding-top:6px}
 .am-name{color:#c0c9cf;font-size:12px;line-height:1.2;letter-spacing:.06em}
 .am-name small{display:block;color:#aeb9c0;font-size:10px}
 .am-count{display:flex;align-items:baseline;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -58,8 +58,10 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#e8eef2;
 #dmg i{position:absolute;left:-70px;top:-170px;width:140px;height:26px;border-top:5px solid #ff3a2a;border-radius:50%/100% 100% 0 0;
   transform-origin:70px 170px;opacity:0;filter:blur(1px) drop-shadow(0 0 6px #ff2a1a)}
 #hint{position:absolute;bottom:128px;left:0;right:0;text-align:center;font-size:17px;letter-spacing:2px;opacity:0;transition:opacity .3s;color:#ffd9a0}
-#wavePrompt{position:absolute;top:calc(50% + 32px);left:50%;transform:translateX(-50%);padding:7px 13px;background:#111820ed;border:1px solid #d6a610;color:#fff2d3;font-size:18px;white-space:nowrap}
-#wavePrompt kbd{display:inline-block;padding:0 5px;margin-right:4px;border:1px solid #d6a610;font:inherit;color:#ffd16a}
+#wavePrompt{position:absolute;top:calc(50% + 32px);left:50%;transform:translateX(-50%);padding:7px 13px;color:#fff4d9;
+  font-size:18px;white-space:nowrap;text-shadow:0 1px 5px #000,0 0 12px #000}
+#wavePrompt kbd{display:inline-block;min-width:25px;padding:0 5px;margin-right:4px;border:1px solid #e8b82f;
+  background:#10161b88;color:#ffd16a;text-align:center;font:inherit;text-shadow:none}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
   background:#030507;z-index:5;transition:opacity .5s}
 #load p{letter-spacing:4px;font-size:17px;opacity:.7}
@@ -93,13 +95,17 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#e8eef2;
 .quality-options{display:grid;gap:6px;margin-top:16px;border:0}
 .quality-option{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px}
 .quality-option input{accent-color:#d7e7ee}
+.quality-option.setting-check{grid-template-columns:1fr auto}
+.quality-option.setting-select{grid-template-columns:1fr auto}
+.setting-select select{min-width:112px;padding:7px 28px 7px 9px;border:1px solid var(--menu-line);background:#0c141a;color:var(--menu-ink);font:inherit;font-variant-numeric:tabular-nums}
+.setting-select select:focus-visible{outline:2px solid #d7e7ee;outline-offset:2px}
 .quality-option small{display:block;color:var(--menu-mute);font-size:13px;line-height:1.45;font-weight:400;letter-spacing:normal;margin-top:2px}
 .quality-option:has(:checked){border-color:#bacbd3;background:#263642}
 .control-list{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:14px}
 .control-list div{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:3px 8px;min-height:33px;padding-block:4px;border-top:1px solid var(--menu-line)}
 .control-list dd{color:var(--menu-mute);font-size:14px}
 .control-list kbd{font-family:inherit;font-size:13px;font-weight:600;white-space:nowrap}
-#q{position:absolute;left:46px;top:26px;font-size:13px;letter-spacing:3px;opacity:.45}
+#q{position:absolute;left:46px;top:26px;font-size:13px;letter-spacing:2px;opacity:.72;text-shadow:0 1px 5px #000}
 @media(max-width:620px){
   #menu{background:linear-gradient(105deg,#080d12f7,#080d12b8 70%,#080d129c)}
   #hp{left:14px;bottom:16px;gap:7px}#hp .big{font-size:38px}#hp .sm{font-size:12px;letter-spacing:1px}#hp .bar{width:clamp(40px,12vw,75px)}
@@ -171,6 +177,15 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#e8eef2;
       <label class="quality-option"><input type="radio" name="quality" value="1"><span>高<small>关闭接触阴影，保留地面实时反射与高分辨率阴影。</small></span></label>
       <label class="quality-option"><input type="radio" name="quality" value="2"><span>流畅<small>关闭接触阴影和地面实时反射，降低阴影分辨率。</small></span></label>
     </fieldset>
+    <div class="quality-options" aria-label="性能显示">
+      <label class="quality-option setting-check"><span>显示帧率<small>在游戏画面左上角显示实时 FPS。</small></span><input id="fps-toggle" type="checkbox"></label>
+      <label class="quality-option setting-select"><span>帧率上限<small id="fps-note">最多每秒 60 帧，减少渲染负载。</small></span>
+        <select id="fps-limit" aria-label="帧率上限">
+          <option value="30">30 FPS</option><option value="60" selected>60 FPS</option><option value="90">90 FPS</option>
+          <option value="120">120 FPS</option><option value="0">不限制</option>
+        </select>
+      </label>
+    </div>
     <button type="button" class="menu-button back" data-back>返回</button>
   </section>
   <section class="menu-page" id="controls-page" aria-labelledby="controls-heading" hidden>
@@ -854,14 +869,26 @@ function renderReflection() {
 }
 const Q = { level: 0, names: ['极致', '高', '流畅'], refl: true, scale: 1 };
 const qualityChoices = $('quality').querySelectorAll('input');
+const fpsToggle = $('fps-toggle'), fpsLimitSelect = $('fps-limit'), fpsNote = $('fps-note');
+let fpsLimit = Number(fpsLimitSelect.value), fpsCurrent = 0;
+function updateQualityLabel() {
+  const parts = ['画质 ' + Q.names[Q.level] + (Q.scale < 1 ? '  ·  ' + Math.round(Q.scale * 100) + '%' : '')];
+  if (fpsToggle.checked) parts.push('FPS ' + (fpsCurrent || '--'));
+  $('q').textContent = parts.join('  ·  ');
+}
 function applyQuality() {
   gtao.enabled = Q.level === 0; Q.refl = Q.level < 2; FU.uReflK.value = Q.refl ? 1 : 0; floorMat.envMapIntensity = Q.refl ? .3 : 1;
   flood.shadow.mapSize.set(Q.level === 2 ? 1024 : 2048, Q.level === 2 ? 1024 : 2048); if (flood.shadow.map) { flood.shadow.map.dispose(); flood.shadow.map = null; }
-  $('q').textContent = '画质 ' + Q.names[Q.level] + (Q.scale < 1 ? '  ·  ' + Math.round(Q.scale * 100) + '%' : '');
+  updateQualityLabel();
   qualityChoices[Q.level].checked = true;
 }
 function setQuality(level) { Q.level = level; applyQuality(); }
 $('quality').addEventListener('change', e => setQuality(Number(e.target.value)));
+fpsToggle.addEventListener('change', updateQualityLabel);
+fpsLimitSelect.addEventListener('change', () => {
+  fpsLimit = Number(fpsLimitSelect.value);
+  fpsNote.textContent = fpsLimit ? `最多每秒 ${fpsLimit} 帧，减少渲染负载。` : '不限制帧数，电脑负载可能升高。';
+});
 function resize() {
   PR = prFor(); const w = innerWidth, h = innerHeight, pr = PR * Q.scale;
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false); composer.setPixelRatio(pr); composer.setSize(w, h);
@@ -1376,14 +1403,16 @@ bakeEnv();
   camera.position.set(-9, 1.7, 5); camera.lookAt(0, 2, 0); WP.update(0); renderFrame();
   scene.remove(bm); removeDrone(d); for (const [o, v] of vis) o.visible = v;
 }
-let last = performance.now(), frames = 0, ftAvg = 16, slowT = 0;
+let last = performance.now(), lastFrameAt = last, fpsWindowAt = last, fpsWindowFrames = 0, frames = 0, ftAvg = 16, slowT = 0;
 function tick(dt) { TIME += dt; for (const u of updaters) u(dt); }
 function loop(now) {
   requestAnimationFrame(loop);
+  if (fpsLimit && now - lastFrameAt < 1000 / fpsLimit) return;
   const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw);
-  tick(dt); renderFrame(); frames++;
+  lastFrameAt = now; tick(dt); renderFrame(); frames++; fpsWindowFrames++;
+  if (now - fpsWindowAt >= 500) { fpsCurrent = Math.round(fpsWindowFrames * 1000 / (now - fpsWindowAt)); fpsWindowAt = now; fpsWindowFrames = 0; if (fpsToggle.checked) updateQualityLabel(); }
   if (raw > 0 && raw < .1) ftAvg = lerp(ftAvg, raw * 1000, .05);
-  if (!SOFT && !URLP.has('noscale') && frames > 120) { if (ftAvg > 24) { slowT += dt; if (slowT > 2 && Q.scale > .6) { Q.scale = Math.max(.6, Q.scale - .14); slowT = 0; resize(); applyQuality(); } } else slowT = 0; }
+  if (!SOFT && !URLP.has('noscale') && (!fpsLimit || fpsLimit > 45) && frames > 120) { if (ftAvg > 24) { slowT += dt; if (slowT > 2 && Q.scale > .6) { Q.scale = Math.max(.6, Q.scale - .14); slowT = 0; resize(); applyQuality(); } } else slowT = 0; }
 }
 $('load').classList.add('hide'); showMenu('title');
 requestAnimationFrame(loop);
